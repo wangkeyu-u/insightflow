@@ -1,204 +1,64 @@
-# InsightFlow — Enterprise Operations Analytics & AI Automation Platform
+# InsightFlow
 
-A full-stack enterprise analytics platform for managing sales, customers, products, inventory, payments, and business reports with an AI-powered business analyst assistant.
+React/FastAPI 运营分析原型，提供订单、客户、商品、CSV 导入、指标与导出页面，以及可配置的模型问答。演示种子数据用于浏览完整流程。
 
-## Tech Stack
+![InsightFlow](docs/assets/readme-hero.png)
 
-| Layer | Technology |
-|-------|-----------|
-| Frontend | React 18, TypeScript, TailwindCSS, shadcn/ui, ECharts, Zustand |
-| Backend | Python 3.12, FastAPI, SQLAlchemy 2.0, Pydantic, Pandas |
-| Database | PostgreSQL 16 |
-| AI | OpenAI API (GPT-4o-mini) |
-| DevOps | Docker, Docker Compose |
+## 本地启动
 
-## Features
-
-- **Authentication**: JWT-based login with role-based access control (admin, manager, staff)
-- **Dashboard**: KPI cards, revenue trends, product performance, regional analysis, alerts
-- **Orders**: Full CRUD with search, filtering, sorting, and pagination
-- **Customers**: Customer management with order history tracking
-- **Products**: Product catalog with inventory monitoring and low-stock alerts
-- **CSV Import**: Bulk data upload for orders, customers, products, and inventory
-- **Analytics**: Revenue growth, customer repeat rate, payment delay analysis, sales targets
-- **AI Assistant**: Natural language business Q&A, automated report generation, trend explanation
-- **Export**: CSV export for sales/customers/inventory, PDF business report
-- **Audit Logs**: Complete action tracking for compliance
-
-## Project Structure
-
-```
-insightflow/
-├── backend/
-│   ├── app/
-│   │   ├── main.py              # FastAPI application entry
-│   │   ├── config.py            # Pydantic settings (.env)
-│   │   ├── database.py          # SQLAlchemy engine + session
-│   │   ├── dependencies.py      # Auth + DB dependencies
-│   │   ├── models/              # SQLAlchemy ORM models (14 tables)
-│   │   ├── schemas/             # Pydantic request/response schemas
-│   │   ├── routers/             # API route handlers (11 routers)
-│   │   ├── services/            # Business logic layer
-│   │   └── utils/               # CSV parser, seed data, audit logging
-│   ├── requirements.txt
-│   └── Dockerfile
-├── frontend/
-│   ├── src/
-│   │   ├── api/                 # Axios client + API functions
-│   │   ├── components/ui/       # shadcn/ui components
-│   │   ├── layouts/             # Dashboard layout with sidebar
-│   │   ├── pages/               # All page components
-│   │   ├── stores/              # Zustand state management
-│   │   └── types/               # TypeScript interfaces
-│   ├── package.json
-│   └── Dockerfile
-├── docker-compose.yml
-└── README.md
-```
-
-## Quick Start
-
-### Prerequisites
-
-- Docker and Docker Compose
-- Or: Python 3.12+, Node.js 20+, PostgreSQL 16
-
-### Using Docker Compose (Recommended)
+安装 Docker 和 Compose，从仓库根目录执行：
 
 ```bash
-# Clone the repository
-git clone <repo-url>
-cd insightflow
-
-# Copy environment files
-cp .env.example .env
-cp backend/.env.example backend/.env
-
-# Start all services
 docker compose up --build
+```
 
-# Seed the database (in another terminal)
+另开终端生成演示数据：
+
+```bash
 docker compose exec backend python -m app.utils.seed_data
 ```
 
-The app will be available at:
-- Frontend: http://localhost:5173
-- Backend API: http://localhost:8000
-- API Docs: http://localhost:8000/docs
+| 服务 | 地址 |
+| --- | --- |
+| 前端 | http://localhost:5173 |
+| 后端 | http://localhost:8000 |
+| 接口文档 | http://localhost:8000/docs |
 
-### Local Development
+种子账号包括 `admin@insightflow.com`、`manager@insightflow.com` 和 `staff1@insightflow.com`，密码均为 `password123`。种子记录是合成的经营数据，不能代表企业实施成果。
 
-**Backend:**
+Compose 中的数据库和登录配置适合本地开发。根目录 `.env` 不会自动把所有设置传入容器。模型 Key 和模型名可填写到 `backend/.env`（后端挂载目录中的配置），或在 backend 服务的 `environment` / `env_file` 中显式提供。
 
-```bash
-cd backend
-python -m venv venv
-source venv/bin/activate  # Windows: venv\Scripts\activate
-pip install -r requirements.txt
+## 开发与结构
 
-# Set up PostgreSQL, then:
-cp .env.example .env
-# Edit .env with your database credentials and OpenAI API key
+| 路径 | 用途 |
+| --- | --- |
+| `backend/app/models/` / `schemas/` | SQLAlchemy 数据模型和 HTTP Schema |
+| `backend/app/routers/` | 认证、业务操作、分析、导出与模型接口 |
+| `backend/app/services/` | 业务计算与模型调用 |
+| `backend/app/utils/` | 种子数据、CSV 和审计工具 |
+| `backend/tests/` | 现有认证回归 |
+| `frontend/src/` | 页面、API client、组件和状态 |
 
-# Create tables and seed data
-python -m app.utils.seed_data
-
-# Start the server
-uvicorn app.main:app --reload --port 8000
-```
-
-Run the backend test suite with the development dependencies:
+后端本地开发需要 Python 3.12+ 与 PostgreSQL。将 `backend/.env.example` 复制为 `backend/.env` 并填写数据库设置，从 backend 目录安装依赖和启动：
 
 ```bash
-cd backend
+python3 -m venv .venv
+source .venv/bin/activate
 pip install -r requirements-dev.txt
-pytest -q
+uvicorn app.main:app --reload --port 8000
+python -m pytest tests -q
 ```
 
-**Frontend:**
+前端从 frontend 目录运行：
 
 ```bash
-cd frontend
-npm install
+npm ci
 npm run dev
+npm run build
 ```
 
-## Default Accounts
+## 模型与实现范围
 
-After running the seed script, these accounts are available:
+`backend/app/config.py` 读取 `OPENAI_API_KEY` 和 `OPENAI_MODEL`。模型问答将数据库聚合指标交给配置的服务；提示词要求有据回答，但不是确定性的事实校验或完整经营权限审计。需要真实 Key 才能验证这条外部链路。
 
-| Email | Password | Role |
-|-------|----------|------|
-| admin@insightflow.com | password123 | Admin |
-| manager@insightflow.com | password123 | Manager |
-| staff1@insightflow.com | password123 | Staff |
-| staff2@insightflow.com | password123 | Staff |
-| analyst@insightflow.com | password123 | Manager |
-
-## API Endpoints
-
-### Authentication
-- `POST /api/auth/login` — Login with email/password
-- `POST /api/auth/register` — Register new user
-- `GET /api/auth/me` — Current user profile
-
-### Dashboard
-- `GET /api/dashboard/summary` — KPI summary
-- `GET /api/dashboard/sales-trend` — Monthly revenue trend
-- `GET /api/dashboard/top-products` — Top products by revenue
-- `GET /api/dashboard/top-customers` — Top customers by spending
-- `GET /api/dashboard/region-performance` — Regional analysis
-- `GET /api/dashboard/recent-orders` — Latest orders
-- `GET /api/dashboard/alerts` — Active alerts
-
-### Orders / Customers / Products
-- Full CRUD with search, filtering, and pagination
-- `GET/POST /api/orders`, `GET/PUT/DELETE /api/orders/{id}`
-- `GET/POST /api/customers`, `GET/PUT/DELETE /api/customers/{id}`
-- `GET/POST /api/products`, `GET/PUT/DELETE /api/products/{id}`
-
-### Analytics
-- `GET /api/analytics/revenue` — Revenue analytics
-- `GET /api/analytics/growth` — Growth rate analysis
-- `GET /api/analytics/customer-repeat-rate` — Customer retention
-- `GET /api/analytics/product-performance` — Product metrics
-- `GET /api/analytics/region-performance` — Regional metrics
-- `GET /api/analytics/payment-delay` — Overdue payments
-- `GET /api/analytics/sales-targets` — Target completion
-
-### AI Assistant
-- `POST /api/ai/ask` — Ask a business question
-- `POST /api/ai/generate-report` — Generate AI report
-- `POST /api/ai/explain-trend` — Explain a trend
-- `POST /api/ai/inventory-suggestion` — Inventory recommendations
-
-### Export
-- `GET /api/export/sales.csv` — Sales data CSV
-- `GET /api/export/customers.csv` — Customer data CSV
-- `GET /api/export/inventory.csv` — Inventory data CSV
-- `GET /api/export/business-report.pdf` — Business report PDF
-
-### Upload
-- `POST /api/upload/orders` — Import orders CSV
-- `POST /api/upload/customers` — Import customers CSV
-- `POST /api/upload/products` — Import products CSV
-- `POST /api/upload/inventory` — Import inventory CSV
-
-## Database Schema
-
-14 tables with proper foreign keys and indexes:
-`users`, `roles`, `customers`, `products`, `suppliers`, `orders`, `order_items`, `inventory`, `payments`, `shipments`, `sales_targets`, `upload_history`, `audit_logs`, `ai_reports`
-
-## Environment Variables
-
-| Variable | Description | Default |
-|----------|-------------|---------|
-| DATABASE_URL | PostgreSQL connection string | postgresql://insightflow:insightflow@localhost:5432/insightflow |
-| SECRET_KEY | JWT signing secret | dev-secret-key-change-me |
-| OPENAI_API_KEY | OpenAI API key | (required for AI features) |
-| OPENAI_MODEL | OpenAI model name | gpt-4o-mini |
-| CORS_ORIGINS | Allowed frontend origins | http://localhost:5173 |
-
-## License
-
-MIT
+启动时通过 `Base.metadata.create_all` 建表。当前不包含版本化数据库迁移、完整业务测试、生产部署验收或指标效果基准。Docker 配置、页面和样例数据表示已有实现范围，不能证明生产就绪。
