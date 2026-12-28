@@ -36,7 +36,7 @@ Compose 中的数据库和登录配置适合本地开发。根目录 `.env` 不�
 | `backend/app/routers/` | 认证、业务操作、分析、导出与模型接口 |
 | `backend/app/services/` | 业务计算与模型调用 |
 | `backend/app/utils/` | 种子数据、CSV 和审计工具 |
-| `backend/tests/` | 现有认证回归 |
+| `backend/tests/` | 认证、业务流程、看板指标和 AI 本地分析回归 |
 | `frontend/src/` | 页面、API client、组件和状态 |
 
 后端本地开发需要 Python 3.12+ 与 PostgreSQL。将 `backend/.env.example` 复制为 `backend/.env` 并填写数据库设置，从 backend 目录安装依赖和启动：
@@ -57,8 +57,10 @@ npm run dev
 npm run build
 ```
 
+项目说明见[项目深度理解与面试手册](docs/INTERVIEW_GUIDE_CN.md)。
+
 ## 模型与实现范围
 
-`backend/app/config.py` 读取 `OPENAI_API_KEY` 和 `OPENAI_MODEL`。模型问答将数据库聚合指标交给配置的服务；提示词要求有据回答，但不是确定性的事实校验或完整经营权限审计。需要真实 Key 才能验证这条外部链路。
+`backend/app/config.py` 读取 `OPENAI_API_KEY` 和 `OPENAI_MODEL`。模型问答将数据库聚合指标交给配置的服务；提示词要求有据回答，但不是确定性的事实校验或完整经营权限审计。未配置 Key 时使用确定性的本地分析；需要真实 Key 才能验证外部模型链路。
 
 启动时通过 `Base.metadata.create_all` 建表。当前不包含版本化数据库迁移、完整业务测试、生产部署验收或指标效果基准。Docker 配置、页面和样例数据表示已有实现范围，不能证明生产就绪。
